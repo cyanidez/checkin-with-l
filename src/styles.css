@@ -41,3 +41,80 @@
   button, summary { @apply cursor-pointer; }
   :focus-visible { @apply outline-3 outline-offset-2 outline-hot; }
 }
+
+/* กรอบทอง 3D ของรูปโปรไฟล์: stage รับเมาส์ > tilt เอียงตาม > turn หมุนเข้ามา > แผ่นข้าง + หน้ากรอบ */
+@layer components {
+  /* พื้นทองเงา: แสงนวลมุมบน + แถบสะท้อนเฉียง สีเข้มสุดยังอ่านตัวหนังสือดำได้ชัด */
+  .gold-surface {
+    background:
+      radial-gradient(120% 420px at 20% 0, #fff6d1cc, transparent 70%),
+      linear-gradient(115deg, #e9c766, #cf9f3a 22%, #f6e3a1 38%, #d8ac48 55%, #c08f30 72%, #efd486 88%, #cfa03c);
+    box-shadow: inset 0 0 0 2px #fff3c4, inset 0 0 0 7px #d9ae4a, inset 0 0 0 8px #8a6118, 0 0 0 2px #6b470c, 0 10px 24px -6px #6b470c99;
+  }
+  .frame-stage {
+    width: min(100%, 190px);
+    perspective: 700px;
+  }
+  .frame-tilt, .frame-turn {
+    position: relative;
+    transform-style: preserve-3d;
+  }
+  .frame-tilt {
+    transform: rotateX(var(--rx, 6deg)) rotateY(var(--ry, -20deg));
+    transition: transform 0.25s ease-out;
+  }
+  .frame-side {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: linear-gradient(120deg, #a87416, #5e3b06);
+  }
+  .frame-side:nth-of-type(6) { box-shadow: 10px 18px 28px 4px #3d2503a6; }
+  .gold-frame, .photo-thumb:is(:checked + *) {
+    border-style: solid;
+    border-color: #fff3b8 #c08a1e #7d5209 #f0c550;
+    background: conic-gradient(from 35deg, #fbe08a, #b9801a, #fff2b0, #d9a431, #8f5f0e, #f7d774, #c58f22, #fbe08a);
+  }
+  .gold-frame {
+    border-width: 4px;
+    border-radius: 6px;
+    padding: 11px;
+    box-shadow: 0 0 0 1px #4a2e04;
+  }
+  /* ขอบในกลับด้านแสง รูปจึงดูจมลงไปในกรอบ */
+  .gold-frame img {
+    width: 100%;
+    height: auto;
+    border: 3px solid;
+    border-color: #7d5209 #f0c550 #fff3b8 #a87416;
+  }
+  .photo-thumb {
+    display: block;
+    transition: transform 0.2s ease-out;
+  }
+  .photo-thumb img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+  .group:hover .photo-thumb { transform: translateY(-3px); }
+  .photo-thumb:is(:checked + *) {
+    border-width: 2px;
+    border-radius: 6px;
+    padding: 4px;
+    transform: perspective(300px) rotateY(-14deg) rotateX(5deg) scale(1.06);
+    box-shadow: 2px 1px #8f5f0e, 4px 2px #5e3b06, 7px 9px 14px #3d250399;
+  }
+  .photo-thumb:is(:checked + *) img { border-radius: 1px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .frame-turn { animation: frame-turn 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .frame-tilt, .photo-thumb { transition: none; }
+  }
+}
+
+@keyframes frame-turn {
+  from { transform: rotateY(100deg); }
+}

@@ -1,4 +1,3 @@
-import photo from '../img/profile_l.jpg';
 import type { WrappedConfig } from '../types';
 
 /**
@@ -21,7 +20,7 @@ export const config: WrappedConfig = {
     nickname: 'แอล',
     stageName: 'L BNK48',
     fullName: 'สิริกร นิลกษาปน์',
-    photo, // เปลี่ยนรูปได้ที่ src/img/profile_l.jpg (แนะนำรูปจัตุรัส)
+    photo: 'kimi_to', // รูปเริ่มต้น: ชื่อไฟล์ใน src/img/L ไม่ต้องใส่นามสกุล
     photoCredit: '© iAM',
   },
 

@@ -4,6 +4,7 @@ import { formatDays, monthShortName } from './format';
 import { formats, type Box, type CardOptions } from './formats';
 import { letterSegments } from './letterL';
 import type { Lights } from '../components/Story';
+import { findPhoto } from './photos';
 import type { Stats, Top } from './stats';
 import { stickers, type StickerName } from './stickers';
 import { bodyFont, colors, displayFont, typeColor } from './theme';
@@ -18,9 +19,9 @@ const font = (face: Face, size: number) =>
 const loadFonts = () =>
   Promise.all(([400, 600, 'display'] as const).map((w) => document.fonts.load(font(w, 40), 'กขค ABC 123%')));
 
-async function loadPhoto() {
+async function loadPhoto(id: string) {
   const image = new Image();
-  image.src = config.member.photo;
+  image.src = findPhoto(id).full;
   await image.decode();
   return image;
 }
@@ -218,7 +219,7 @@ function drawTops(ctx: CanvasRenderingContext2D, stats: Stats, month: Box, type:
 }
 
 export async function drawCard(canvas: HTMLCanvasElement, stats: Stats, lights: Lights, options: CardOptions, isCurrent = () => true) {
-  const [photo] = await Promise.all([loadPhoto(), loadFonts()]);
+  const [photo] = await Promise.all([loadPhoto(options.photo), loadFonts()]);
   if (!isCurrent()) return;
 
   const { width, height, letter, safe } = formats[options.format];

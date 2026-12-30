@@ -2,6 +2,7 @@ import { formats, type CardOptions, type FormatName } from '../lib/formats';
 import type { Stats } from '../lib/stats';
 import { CardPreview } from './CardPreview';
 import { checkbox, field, primaryButton } from './classes';
+import { PhotoPicker } from './PhotoPicker';
 import { ShareButtons } from './ShareButtons';
 import type { Lights } from './Story';
 
@@ -20,6 +21,9 @@ export function CardSection({ stats, lights, options, message, onChange, onDownl
   return (
     <section id="card" aria-labelledby="card-title" className="@container scroll-mt-4 rounded-[28px] bg-yellow p-5">
       <h2 id="card-title" className="font-display text-[1.75rem] leading-[1.3] font-semibold">การ์ด Wrapped ของฉัน</h2>
+      <div className="mt-4">
+        <PhotoPicker value={options.photo} onChange={(photo) => onChange({ photo })} />
+      </div>
       <div className="mt-4 grid items-center gap-5 @md:grid-cols-[minmax(0,1fr)_180px]">
         <div className="grid gap-4">
           <label className="grid gap-1 font-semibold">ชื่อบนการ์ด

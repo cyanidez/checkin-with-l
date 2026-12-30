@@ -23,8 +23,8 @@ export function useEvents() {
     [saved],
   );
 
-  const { fanName = config.fanName, format = 'ig', calendar = true } = saved;
-  const options = useMemo<CardOptions>(() => ({ fanName, format, calendar }), [fanName, format, calendar]);
+  const { fanName = config.fanName, format = 'ig', calendar = true, photo = config.member.photo } = saved;
+  const options = useMemo<CardOptions>(() => ({ fanName, format, calendar, photo }), [fanName, format, calendar, photo]);
 
   return {
     saved,

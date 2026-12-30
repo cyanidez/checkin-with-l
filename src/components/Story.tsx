@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { config } from '../config/wrapped.config';
 import { monthShortName } from '../lib/format';
 import { letterSegments } from '../lib/letterL';
+import { findPhoto } from '../lib/photos';
 import type { Stats } from '../lib/stats';
 import type { CardOptions } from '../lib/formats';
 import { CardPreview } from './CardPreview';
@@ -62,7 +63,7 @@ export function Story(props: Props) {
           {slide === 0 && (
             <>
               <img
-                src={member.photo} alt={member.stageName} width={1500} height={1500} draggable={false}
+                src={findPhoto(props.options.photo).full} alt={member.stageName} width={1500} height={1500} draggable={false}
                 className="absolute inset-x-0 top-0 aspect-square w-full object-cover"
               />
               <Sticker name="star" className="top-[12cqw] left-[6cqw] w-[17cqw] -rotate-12 text-yellow" />

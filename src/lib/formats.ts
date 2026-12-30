@@ -17,4 +17,6 @@ export interface CardOptions {
   fanName: string;
   format: FormatName;
   calendar: boolean;
+  /** ชื่อไฟล์รูปใน src/img/L */
+  photo: string;
 }

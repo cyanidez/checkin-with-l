@@ -6,6 +6,7 @@ export interface Saved {
   fanName?: string;
   format?: FormatName;
   calendar?: boolean;
+  photo?: string;
   attended: Record<string, Attendance>;
 }
 
@@ -21,6 +22,7 @@ function parse(json: string): Saved {
     fanName: typeof data?.fanName === 'string' ? data.fanName.slice(0, 30) : undefined,
     format: isFormat(data?.format) ? data.format : undefined,
     calendar: typeof data?.calendar === 'boolean' ? data.calendar : undefined,
+    photo: typeof data?.photo === 'string' ? data.photo : undefined,
     attended: Object.fromEntries(
       Object.entries(data?.attended ?? {}).filter((entry): entry is [string, Attendance] => isAttendance(entry[1])),
     ),
