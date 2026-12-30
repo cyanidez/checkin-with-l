@@ -1,39 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { config } from '../config/wrapped.config';
 import type { Attendance } from '../types';
+import type { CardOptions } from './formats';
 import { normalizeAttendance } from './days';
+import { initial, save } from './storage';
 
 /**
- * รายการงานมาจากไฟล์ config เท่านั้น localStorage เก็บแค่ชื่อและงานที่ติ๊ก
+ * รายการงานมาจากไฟล์ config เท่านั้น localStorage เก็บแค่งานที่ติ๊กและตัวเลือกการ์ด
  * แก้ไฟล์ config ทีหลังจึงเห็นผลทันที โดยงานที่ติ๊กไว้ไม่หาย
  */
-interface Saved {
-  fanName?: string;
-  attended: Record<string, Attendance>;
-}
-
-const KEY = `l-wrapped-${config.year}`;
-const empty: Saved = { attended: {} };
-
-function load(): Saved {
-  try {
-    const { fanName, attended = {} } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { fanName, attended };
-  } catch {
-    return empty;
-  }
-}
-
 export function useEvents() {
-  const [saved, setSaved] = useState(load);
+  const [saved, setSaved] = useState(initial.saved);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(saved));
-    } catch {
-      // private mode / storage เต็ม: ใช้งานต่อได้ แค่ไม่ถูกจำไว้
-    }
-  }, [saved]);
+  useEffect(() => save(saved), [saved]);
 
   const events = useMemo(
     () =>
@@ -44,13 +23,17 @@ export function useEvents() {
     [saved],
   );
 
+  const { fanName = config.fanName, format = 'ig', calendar = true } = saved;
+  const options = useMemo<CardOptions>(() => ({ fanName, format, calendar }), [fanName, format, calendar]);
+
   return {
+    saved,
     events,
-    fanName: saved.fanName ?? config.fanName,
+    options,
     isModified: Object.keys(saved.attended).length > 0,
-    setFanName: (fanName: string) => setSaved((s) => ({ ...s, fanName })),
+    setOptions: (change: Partial<CardOptions>) => setSaved((s) => ({ ...s, ...change })),
     setAttended: (id: string, value: Attendance) =>
       setSaved((s) => ({ ...s, attended: { ...s.attended, [id]: value } })),
-    reset: () => setSaved((s) => ({ ...empty, fanName: s.fanName })),
+    reset: () => setSaved((s) => ({ ...s, attended: {} })),
   };
 }

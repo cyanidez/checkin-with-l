@@ -26,4 +26,6 @@ export function formatDays(days: string[]) {
   return runs.map(([start, end]) => formatDate(start, end)).join(', ');
 }
 
+const shortMonth = new Intl.DateTimeFormat('th-TH', { month: 'short' });
+export const monthShortName = (monthIndex: number) => shortMonth.format(new Date(2026, monthIndex, 1));
 export const monthName = (monthIndex: number) => longMonth.format(new Date(2026, monthIndex, 1));
