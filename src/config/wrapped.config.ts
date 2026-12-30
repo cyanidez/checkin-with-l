@@ -424,6 +424,15 @@ export const config: WrappedConfig = {
       attended: false,
     },
     {
+      id: '2026-on-pop-warrix',
+      name: 'On Pop @ Warrix Shop Siam Square',
+      shortName: 'On Pop @ Warrix Shop',
+      date: '2026-11-19',
+      venue: 'Warrix Shop, Siam Square',
+      type: 'other',
+      attended: false,
+    },
+    {
       id: '2026-kimi-roadshow',
       name: 'BNK48 & CGM48 Special Single "Kimi to Doko ka e Ikitai" Roadshow',
       shortName: 'อยากจะไปกับเธอ Roadshow',
