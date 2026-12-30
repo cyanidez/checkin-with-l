@@ -1,6 +1,7 @@
 import { config } from '../config/wrapped.config';
 import { attendedDays } from './days';
-import { formatDays, monthShortName } from './format';
+import { COMPACT_LETTER, COMPACT_SIDE, planCard, type ListEvent, type MonthList } from './cardLayout';
+import { formatDayNumbers, monthName, monthShortName } from './format';
 import { formats, type Box, type CardOptions } from './formats';
 import { letterSegments } from './letterL';
 import type { Lights } from '../components/Story';
@@ -8,8 +9,6 @@ import { findPhoto } from './photos';
 import type { Stats, Top } from './stats';
 import { stickers, type StickerName } from './stickers';
 import { bodyFont, colors, displayFont, typeColor } from './theme';
-
-const ROW_HEIGHT = 60;
 
 type Face = 400 | 600 | 'display';
 const font = (face: Face, size: number) =>
@@ -63,7 +62,7 @@ function drawSticker(ctx: CanvasRenderingContext2D, name: StickerName, color: st
 
 /** กล่องสรุปอันดับหนึ่ง เช่น เดือนหรือประเภทงานที่ไปเยอะสุด */
 function drawTop(ctx: CanvasRenderingContext2D, title: string, top: Top, color: string, box: Box) {
-  const padding = 24;
+  const padding = box.w < 260 ? 18 : 24;
   const inner = box.w - padding * 2;
   const x = box.x + padding;
   panel(ctx, color, box);
@@ -91,22 +90,22 @@ function panel(ctx: CanvasRenderingContext2D, color: string, { x, y, w, h }: Box
   ctx.fill();
 }
 
-/** ปฏิทินทั้งปี 6×2 เดือน จุดสี = วันที่ไปงาน คืนค่าความสูงที่ใช้ */
-function drawCalendar(ctx: CanvasRenderingContext2D, stats: Stats, x: number, y: number, w: number) {
+/** ปฏิทินทั้งปี 6×2 เดือน จุดสี = วันที่ไปงาน */
+function drawCalendar(ctx: CanvasRenderingContext2D, stats: Stats, box: Box) {
+  const { x, y, w } = box;
   const padding = 24;
   const gap = 18;
   const monthWidth = (w - padding * 2 - gap * 5) / 6;
   const cell = monthWidth / 7;
   const labelHeight = 36;
   const monthHeight = labelHeight + cell * 6;
-  const height = padding * 2 + monthHeight * 2 + 12;
 
   const dayColors = new Map<string, string>();
   for (const event of stats.attended) {
     for (const day of attendedDays(event)) if (!dayColors.has(day)) dayColors.set(day, typeColor(event.type));
   }
 
-  panel(ctx, colors.ink, { x, y, w, h: height });
+  panel(ctx, colors.ink, box);
   for (let month = 0; month < 12; month++) {
     const left = x + padding + (month % 6) * (monthWidth + gap);
     const top = y + padding + Math.floor(month / 6) * (monthHeight + 12);
@@ -129,29 +128,53 @@ function drawCalendar(ctx: CanvasRenderingContext2D, stats: Stats, x: number, y:
       ctx.fill();
     }
   }
-  return height;
 }
 
-function drawEvents(ctx: CanvasRenderingContext2D, stats: Stats, x: number, top: number, w: number, bottom: number) {
-  const size = w < 800 ? 31 : 36;
-  const maxRows = Math.floor((bottom - top) / ROW_HEIGHT);
-  if (maxRows < 2) return;
-  const overflow = stats.attended.length > maxRows;
-  const rows = overflow ? stats.attended.slice(0, maxRows - 1) : stats.attended;
-  ctx.fillStyle = colors.ink;
-  let y = top + 42;
-  for (const event of rows) {
-    ctx.font = font(400, size - 2);
-    const date = formatDays(attendedDays(event));
-    const dateWidth = ctx.measureText(date).width;
-    ctx.fillText(date, x + w - dateWidth, y);
-    ctx.font = font(600, size);
-    ctx.fillText(ellipsize(ctx, event.shortName ?? event.name, w - dateWidth - 32), x, y);
-    y += ROW_HEIGHT;
-  }
-  if (overflow) {
-    ctx.font = font(600, size);
-    ctx.fillText(`และอีก ${stats.attended.length - rows.length} งาน`, x, y);
+/** รายการงานแยกตามเดือน: กล่องขาวหัวดำ หนึ่งกล่องต่อเดือน */
+function drawMonths(ctx: CanvasRenderingContext2D, { size, row, blocks }: MonthList) {
+  const inset = size * 0.45;
+  const radius = size * 0.5;
+  const baseline = (y: number) => y + row / 2 + size * 0.33;
+  const dayLabel = ({ event }: ListEvent, month: number) => formatDayNumbers(attendedDays(event), month);
+  ctx.font = font(600, size * 0.86);
+  const labels = blocks.flatMap((b) => b.events.map((e) => ctx.measureText(dayLabel(e, b.month)).width));
+  const dayWidth = Math.min(blocks[0].w * 0.3, Math.max(size * 2, ...labels) + size * 0.63);
+
+  for (const { x, y, w, h, month, count, continued, events } of blocks) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.fill();
+    ctx.fillStyle = colors.ink;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, row, [radius, radius, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = font('display', size * 0.92);
+    ctx.fillText(monthName(month) + (continued ? ' (ต่อ)' : ''), x + inset, baseline(y));
+    ctx.fillStyle = colors.pink;
+    const total = `${count} งาน`;
+    ctx.fillText(total, x + w - inset - ctx.measureText(total).width, baseline(y));
+
+    for (const item of events) {
+      ctx.fillStyle = typeColor(item.event.type);
+      ctx.beginPath();
+      ctx.roundRect(x + inset, item.y + row / 2 - size * 0.6, dayWidth, size * 1.2, size * 0.3);
+      ctx.fill();
+      ctx.fillStyle = colors.ink;
+      ctx.textAlign = 'center';
+      fitText(ctx, dayLabel(item, month), x + inset + dayWidth / 2, baseline(item.y), dayWidth - size * 0.27, 600, size * 0.86);
+      ctx.textAlign = 'left';
+
+      // ชื่อยาว: ย่อตัวได้ไม่เกิน 15% ก่อนแล้วค่อยตัดด้วย …
+      const name = item.event.shortName ?? item.event.name;
+      const nameX = x + inset * 2 + dayWidth;
+      const room = x + w - inset - nameX;
+      ctx.font = font(600, size);
+      const scale = Math.max(0.85, Math.min(1, room / ctx.measureText(name).width));
+      ctx.font = font(600, size * scale);
+      ctx.fillText(ellipsize(ctx, name, room), nameX, baseline(item.y));
+    }
   }
 }
 
@@ -159,7 +182,7 @@ function drawEvents(ctx: CanvasRenderingContext2D, stats: Stats, x: number, top:
 function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, weight: Face, size: number) {
   ctx.font = font(weight, size);
   const width = ctx.measureText(text).width;
-  if (width > maxWidth) ctx.font = font(weight, Math.floor((size * maxWidth) / width));
+  if (width > maxWidth) ctx.font = font(weight, (size * maxWidth) / width);
   ctx.fillText(text, x, y);
 }
 
@@ -200,16 +223,20 @@ function drawHeading(ctx: CanvasRenderingContext2D, fanName: string, x: number, 
 }
 
 /** % ตัวใหญ่ จำนวนงาน และฉายา โดย y คือเส้นฐานของตัวเลข */
-function drawNumbers(ctx: CanvasRenderingContext2D, stats: Stats, x: number, y: number, w: number, size: number) {
+function drawNumbers(ctx: CanvasRenderingContext2D, stats: Stats, x: number, y: number, w: number, size: number, isCompact = false) {
   ctx.fillStyle = colors.ink;
   ctx.font = font('display', size);
   const percent = `${stats.percent}%`;
+  // เว้นที่ให้จำนวนงานข้าง ๆ เสมอ แม้ตอน 100%
+  if (isCompact) size *= Math.min(1, (w - 190) / ctx.measureText(percent).width);
+  ctx.font = font('display', size);
   ctx.fillText(percent, x - 6, y);
   const textX = x + ctx.measureText(percent).width + 28;
   const room = x + w - textX;
-  fitText(ctx, `ไป ${stats.attended.length} จาก ${stats.total} งาน`, textX, y - size * 0.36, room, 600, 60);
-  if (stats.dayCount) fitText(ctx, `รวม ${stats.dayCount} วัน`, textX, y - 4, room, 400, 44);
-  fitText(ctx, stats.title, x, y + 96, w, 'display', 60);
+  const count = isCompact ? `${stats.attended.length}/${stats.total} งาน` : `ไป ${stats.attended.length} จาก ${stats.total} งาน`;
+  fitText(ctx, count, textX, y - Math.max(size * 0.36, 46), room, 600, isCompact ? 46 : 60);
+  if (stats.dayCount) fitText(ctx, `รวม ${stats.dayCount} วัน`, textX, y - 4, room, 400, isCompact ? 36 : 44);
+  fitText(ctx, stats.title, x, y + (isCompact ? 66 : 96), w, 'display', isCompact ? 42 : 60);
 }
 
 function drawTops(ctx: CanvasRenderingContext2D, stats: Stats, month: Box, type: Box) {
@@ -231,20 +258,10 @@ export async function drawCard(canvas: HTMLCanvasElement, stats: Stats, lights: 
 
   const bottom = safe.y + safe.h;
   const isWide = width > height;
-  // คอลัมน์ข้อมูล: แนวนอนอยู่ขวาของตัว L แนวตั้งใช้เต็มความกว้าง
-  const x = isWide ? safe.x + letter + 50 : safe.x;
-  const w = safe.x + safe.w - x;
-  let y: number;
+  const plan = planCard(stats, options);
+  const isBig = plan.hero === 'big';
 
-  drawHeading(ctx, options.fanName, x, safe.y + 40, w);
-  if (isWide) {
-    drawLetter(ctx, photo, lights, safe.x, (height - letter) / 2, letter);
-    drawNumbers(ctx, stats, x, safe.y + 210, w, 170);
-    y = safe.y + 336;
-    const tile = (w - 16) / 2;
-    drawTops(ctx, stats, { x, y, w: tile, h: 128 }, { x: x + tile + 16, y, w: tile, h: 128 });
-    y += 128 + 16;
-  } else {
+  if (!isWide) {
     // สติกเกอร์ตกแต่งส่วนที่แอปอาจบัง
     const belowSafe = (bottom + height) / 2 + 10;
     drawSticker(ctx, 'heart', colors.sky, 170, safe.y / 2, 120, -14);
@@ -253,21 +270,41 @@ export async function drawCard(canvas: HTMLCanvasElement, stats: Stats, lights: 
     drawSticker(ctx, 'star', colors.yellow, 200, belowSafe, 150, -10);
     drawSticker(ctx, 'bow', colors.hot, 540, belowSafe, 180, -6);
     drawSticker(ctx, 'heart', colors.sky, 880, belowSafe, 140, 12);
+  }
 
-    const top = safe.y + 76;
+  // คอลัมน์ข้อความ: แนวนอนแบบรูปใหญ่อยู่ขวาของตัว L แบบอื่นใช้เต็มความกว้าง
+  const x = isWide && isBig ? safe.x + letter + 50 : safe.x;
+  const w = safe.x + safe.w - x;
+  const top = safe.y + 76;
+  drawHeading(ctx, options.fanName, x, safe.y + 40, w);
+
+  if (isBig && isWide) {
+    drawLetter(ctx, photo, lights, safe.x, (height - letter) / 2, letter);
+    drawNumbers(ctx, stats, x, safe.y + 210, w, 170);
+    const tile = { y: safe.y + 336, w: (w - 16) / 2, h: 128 };
+    drawTops(ctx, stats, { ...tile, x }, { ...tile, x: x + tile.w + 16 });
+  } else if (isBig) {
     drawLetter(ctx, photo, lights, x, top, letter);
     const side = { x: x + letter + 32, w: w - letter - 32, h: (letter - 16) / 2 };
     drawTops(ctx, stats, { ...side, y: top }, { ...side, y: top + side.h + 16 });
     drawNumbers(ctx, stats, x, top + letter + 176, w, 200);
-    y = top + letter + 176 + 124;
+  } else {
+    // ย่อส่วนหัว: แนวตั้งวางตัวเลขข้างรูป แนวนอนวางใต้รูปในคอลัมน์ซ้าย
+    const size = isWide ? COMPACT_LETTER.wide : COMPACT_LETTER.portrait;
+    drawLetter(ctx, photo, lights, x, top, size);
+    const sideX = isWide ? x : x + size + 40;
+    const sideY = isWide ? top + size + 6 : top;
+    const sideW = isWide ? COMPACT_SIDE : w - size - 40;
+    drawNumbers(ctx, stats, sideX, sideY + 104, sideW, 130, true);
+    const tile = { y: sideY + 206, w: (sideW - 14) / 2, h: isWide ? 184 : size - 206 };
+    drawTops(ctx, stats, { ...tile, x: sideX }, { ...tile, x: sideX + tile.w + 14 });
   }
 
-  const footer = bottom - 8;
-  if (options.calendar) y += drawCalendar(ctx, stats, x, y, w) + 10;
-  drawEvents(ctx, stats, x, y, w, footer - 34);
+  if (plan.calendar) drawCalendar(ctx, stats, plan.calendar);
+  if (plan.list) drawMonths(ctx, plan.list);
 
   ctx.fillStyle = colors.ink;
-  fitText(ctx, `ทำโดยแฟนคลับ ไม่ใช่เว็บทางการของ BNK48  ภาพ ${config.member.photoCredit}`, x, footer, w, 400, 26);
+  fitText(ctx, `ทำโดยแฟนคลับ ไม่ใช่เว็บทางการของ BNK48  ภาพ ${config.member.photoCredit}`, x, bottom - 8, w, 400, 26);
 }
 
 export async function cardFile(stats: Stats, lights: Lights, options: CardOptions) {

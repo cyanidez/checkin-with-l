@@ -1,22 +1,8 @@
-import type { PointerEvent } from 'react';
 import { config } from '../config/wrapped.config';
 import { findPhoto, photos } from '../lib/photos';
+import { tiltHandlers } from '../lib/tilt';
 
-const MAX_TILT = 24;
-
-/** เอียงกรอบตามตำแหน่งเมาส์/นิ้ว */
-function tilt(e: PointerEvent<HTMLElement>) {
-  const box = e.currentTarget.getBoundingClientRect();
-  const x = (e.clientX - box.left) / box.width - 0.5;
-  const y = (e.clientY - box.top) / box.height - 0.5;
-  e.currentTarget.style.setProperty('--ry', `${x * MAX_TILT * 2}deg`);
-  e.currentTarget.style.setProperty('--rx', `${-y * MAX_TILT * 2}deg`);
-}
-
-function resetTilt(e: PointerEvent<HTMLElement>) {
-  e.currentTarget.style.removeProperty('--ry');
-  e.currentTarget.style.removeProperty('--rx');
-}
+const tilt = tiltHandlers(24);
 
 interface Props { value: string; onChange: (id: string) => void }
 
@@ -27,7 +13,7 @@ export function PhotoPicker({ value, onChange }: Props) {
       <legend className="sr-only">รูปโปรไฟล์</legend>
       <div className="grid items-center gap-6 @md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
         <div className="grid justify-items-center gap-5 pt-3 text-center">
-          <div className="frame-stage" onPointerMove={tilt} onPointerLeave={resetTilt} onPointerCancel={resetTilt}>
+          <div className="frame-stage" {...tilt}>
             <div className="frame-tilt">
               {/* key ทำให้กรอบหมุนเข้ามาใหม่ทุกครั้งที่เปลี่ยนรูป */}
               <div key={selected.id} className="frame-turn">

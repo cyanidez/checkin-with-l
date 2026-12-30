@@ -1,3 +1,4 @@
+import { planCard } from '../lib/cardLayout';
 import { formats, type CardOptions, type FormatName } from '../lib/formats';
 import type { Stats } from '../lib/stats';
 import { CardPreview } from './CardPreview';
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function CardSection({ stats, lights, options, message, onChange, onDownload, onShareImage }: Props) {
+  const calendarHidden = options.calendar && !planCard(stats, options).calendar;
   return (
     <section id="card" aria-labelledby="card-title" className="@container scroll-mt-4 rounded-[28px] bg-yellow p-5">
       <h2 id="card-title" className="font-display text-[1.75rem] leading-[1.3] font-semibold">การ์ด Wrapped ของฉัน</h2>
@@ -54,6 +56,7 @@ export function CardSection({ stats, lights, options, message, onChange, onDownl
             <input className={checkbox} type="checkbox" checked={options.calendar} onChange={(e) => onChange({ calendar: e.target.checked })} />
             แสดงปฏิทินทั้งปี
           </label>
+          {calendarHidden && <p className="-mt-3 text-sm">งานเยอะจนปฏิทินไม่พอที่ในขนาดนี้ รูปจะมีรายการงานครบโดยไม่มีปฏิทิน</p>}
         </div>
         <CardPreview stats={stats} lights={lights} options={options} className="mx-auto max-h-80 max-w-full rounded-xl" />
       </div>

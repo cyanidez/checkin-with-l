@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { config } from '../config/wrapped.config';
 import type { Attendance } from '../types';
+import type { CardType } from './cards';
 import type { CardOptions } from './formats';
 import { normalizeAttendance } from './days';
 import { initial, save } from './storage';
@@ -34,6 +35,8 @@ export function useEvents() {
     setOptions: (change: Partial<CardOptions>) => setSaved((s) => ({ ...s, ...change })),
     setAttended: (id: string, value: Attendance) =>
       setSaved((s) => ({ ...s, attended: { ...s.attended, [id]: value } })),
+    setCardCount: (photo: string, type: CardType, count: number) =>
+      setSaved((s) => ({ ...s, cards: { ...s.cards, [photo]: { ...s.cards?.[photo], [type]: count } } })),
     reset: () => setSaved((s) => ({ ...s, attended: {} })),
   };
 }

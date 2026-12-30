@@ -18,7 +18,7 @@ export interface WrappedEvent {
 export interface WrappedConfig {
   year: number;
   fanName: string;
-  member: { nickname: string; stageName: string; fullName: string; photo: string; photoCredit: string };
+  member: { nickname: string; stageName: string; fullName: string; team: string; generation: string; photo: string; photoCredit: string };
   eventTypes: Record<string, string>;
   titles: { minPercent: number; title: string }[];
   events: WrappedEvent[];

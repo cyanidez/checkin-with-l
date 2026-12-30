@@ -20,6 +20,8 @@ export const config: WrappedConfig = {
     nickname: 'แอล',
     stageName: 'L BNK48',
     fullName: 'สิริกร นิลกษาปน์',
+    team: 'Team NV', // แสดงบนการ์ดในหน้า "การ์ดของแอล"
+    generation: 'รุ่นที่ 4',
     photo: 'kimi_to', // รูปเริ่มต้น: ชื่อไฟล์ใน src/img/L ไม่ต้องใส่นามสกุล
     photoCredit: '© iAM',
   },

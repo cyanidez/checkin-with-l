@@ -1,5 +1,6 @@
 import { config } from '../config/wrapped.config';
 import type { Attendance } from '../types';
+import { parseCards, type CardCounts } from './cards';
 import { isFormat, type FormatName } from './formats';
 
 export interface Saved {
@@ -7,6 +8,7 @@ export interface Saved {
   format?: FormatName;
   calendar?: boolean;
   photo?: string;
+  cards?: CardCounts;
   attended: Record<string, Attendance>;
 }
 
@@ -23,6 +25,7 @@ function parse(json: string): Saved {
     format: isFormat(data?.format) ? data.format : undefined,
     calendar: typeof data?.calendar === 'boolean' ? data.calendar : undefined,
     photo: typeof data?.photo === 'string' ? data.photo : undefined,
+    cards: parseCards(data?.cards),
     attended: Object.fromEntries(
       Object.entries(data?.attended ?? {}).filter((entry): entry is [string, Attendance] => isAttendance(entry[1])),
     ),
@@ -72,8 +75,8 @@ function init(): { saved: Saved; fromLink: boolean } {
   try {
     const incoming = parse(decode(code));
     const wouldOverwrite =
-      Object.keys(current.attended).length > 0 && JSON.stringify(current) !== JSON.stringify(incoming);
-    if (wouldOverwrite && !confirm('เบราว์เซอร์นี้มีงานที่ติ๊กไว้อยู่แล้ว ใช้รายการที่ส่งมาแทนไหม?')) {
+      (Object.keys(current.attended).length > 0 || Object.keys(current.cards ?? {}).length > 0) && JSON.stringify(current) !== JSON.stringify(incoming);
+    if (wouldOverwrite && !confirm('เบราว์เซอร์นี้มีงานหรือการ์ดที่บันทึกไว้อยู่แล้ว ใช้ข้อมูลที่ส่งมาแทนไหม?')) {
       return { saved: current, fromLink: false };
     }
     return { saved: incoming, fromLink: true };
