@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Bai Jamjuree', sans-serif;
+  --color-pink: #f792bb;
+  --color-unlit: #dc6f9c;
+  --color-ink: #141414;
+  --color-light: #ffffff;
+  --color-paper: #ffffff;
+  --color-line: #dedede;
+  --color-field: #858585;
+  --color-muted: #616161;
+  --color-focus: #c2185b;
+  --animate-light-up: light-up 0.35s both;
+
+  @keyframes light-up {
+    from { fill: var(--color-unlit); }
+  }
+}
+
+/* จอสูงพอให้ story ทั้งใบค้างอยู่บนจอได้ (มือถือแนวนอนไม่เข้าเงื่อนไข) */
+@custom-variant tall (@media (min-height: 600px));
+
+/* story เป็น 9:16 จึงคุมความกว้างจากความสูงจอด้วย ให้เห็นครบทั้งใบ แต่ไม่เล็กกว่า 260px */
+@utility story-size {
+  --by-height: calc((100svh - 130px) * 9 / 16);
+  width: min(100%, 420px, max(260px, (100svh - 90px) * 9 / 16));
+
+  @variant sm { width: max(260px, min(420px, 42vw, var(--by-height))); }
+  @variant 2xl { width: max(260px, min(520px, var(--by-height))); }
+}
+
+@layer base {
+  body { @apply bg-paper font-sans text-ink; }
+  button, summary { @apply cursor-pointer; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-focus; }
+}
